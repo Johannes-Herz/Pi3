@@ -5,6 +5,11 @@ defaults:
 
 name: videodepth
 
+model: pi3  # or pi4 (override on the command line: model=pi4)
+
+pi4:
+  pretrained_model_name_or_path: yyfz233/Pi4
+
 pi3:
   pretrained_model_name_or_path: yyfz233/Pi3
   # pretrained_model_name_or_path: checkpoints/Pi3

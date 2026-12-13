@@ -4,7 +4,7 @@ name: 'template'
 
 work_dir: ${hydra:runtime.cwd}
 
-output_dir: ${work_dir}/outputs/${name}
+output_dir: ${work_dir}/outputs/${oc.select:model,pi3}/${name}
 
 hydra:
   run:

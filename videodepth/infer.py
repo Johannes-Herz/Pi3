@@ -9,6 +9,7 @@ from omegaconf import DictConfig, ListConfig
 import rootutils
 root = rootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
 from pi3.models.pi3 import Pi3
+from utils.models import load_model
 from utils.interfaces import infer_videodepth
 from utils.files import get_all_sequences, list_imgs_a_sequence
 from utils.messages import set_default_arg
@@ -22,9 +23,9 @@ def main(hydra_cfg: DictConfig):
     pretrained_model_name_or_path: str = hydra_cfg.pi3.pretrained_model_name_or_path  # see configs/evaluation/videodepth.yaml
 
     # 0. create model
-    model = Pi3.from_pretrained(pretrained_model_name_or_path).to(hydra_cfg.device).eval()
+    model, model_name, pretrained_model_name_or_path = load_model(hydra_cfg)
     logger = logging.getLogger("videodepth-infer")
-    logger.info(f"Loaded Pi3 from {pretrained_model_name_or_path}")
+    logger.info(f"Loaded {model_name} from {pretrained_model_name_or_path}")
 
     for idx_dataset, dataset_name in enumerate(all_eval_datasets, start=1):
         # 1. look up dataset config from configs/data
