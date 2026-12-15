@@ -145,17 +145,16 @@ def infer_cameras_c2w(filelist: str, model, hydra_cfg: DictConfig):
     poses_c2w_all = pred['camera_poses'].float().cpu()
     return poses_c2w_all[0], None
 
-def infer_mv_pointclouds(filelist: str, model: Pi3, hydra_cfg: DictConfig, data_size: Tuple[int, int]):
+def infer_mv_pointclouds(filelist: str, model, hydra_cfg: DictConfig, data_size: Tuple[int, int]):
+    pred, _ = run_model(filelist, model, hydra_cfg)
 
-    imgs = load_and_resize14(filelist, new_width=hydra_cfg.load_img_size, device=hydra_cfg.device, verbose=hydra_cfg.verbose)
+    if "points" in pred:  # Pi3: global points in the first camera's frame
+        global_points = pred['points'][0].float()  # (N, h, w, 3)
+    else:                 # Pi4: lift local points with the predicted camera-to-world poses
+        local = pred['local_points'][0].float()    # (N, h, w, 3), camera frame
+        c2w = pred['camera_poses'][0].float()      # (N, 4, 4)
+        global_points = torch.einsum('nij,nhwj->nhwi', c2w[:, :3, :3], local) + c2w[:, None, None, :3, 3]
 
-    dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
-
-    with torch.no_grad():
-        with torch.amp.autocast(hydra_cfg.device, dtype=dtype):
-            pred = model(imgs)
-    
-    global_points = pred['points'][0]  # (N, h, w, 3)
     global_points = F.interpolate(
         global_points.permute(0, 3, 1, 2), data_size,
         mode="bilinear", align_corners=False, antialias=True

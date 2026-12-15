@@ -12,6 +12,7 @@ from omegaconf import DictConfig
 import rootutils
 root = rootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
 from pi3.models.pi3 import Pi3
+from utils.models import load_model
 from utils.interfaces import infer_mv_pointclouds
 from mv_recon.utils import umeyama, accuracy, completion
 from utils.messages import set_default_arg, write_csv
@@ -23,12 +24,11 @@ def main(hydra_cfg: DictConfig):
 
     all_eval_datasets: DictConfig = hydra_cfg.eval_datasets  # see configs/evaluation/mv_recon.yaml
     all_data_info: DictConfig     = hydra_cfg.data           # see configs/data
-    pretrained_model_name_or_path: str = hydra_cfg.pi3.pretrained_model_name_or_path  # see configs/evaluation/relpose-angular.yaml
 
     # 0. create model
-    model = Pi3.from_pretrained(pretrained_model_name_or_path).to(hydra_cfg.device).eval()
+    model, model_name, pretrained_model_name_or_path = load_model(hydra_cfg)
     logger = logging.getLogger("mv_recon-eval")
-    logger.info(f"Loaded Pi3 from {pretrained_model_name_or_path}")
+    logger.info(f"Loaded {model_name} from {pretrained_model_name_or_path}")
 
     for idx_dataset, dataset_name in enumerate(all_eval_datasets, start=1):
         # 1.1 look up dataset config from configs/data, decide the dataset name, and load the dataset
@@ -49,7 +49,7 @@ def main(hydra_cfg: DictConfig):
         }
 
         # 1.3 load pre-sampled seq-id-map
-        logger.info(f"[{idx_dataset}/{len(all_eval_datasets)}] Evaluating Multi-View Pointcloud Reconstruction of Pi3 on dataset {dataset_name}...")
+        logger.info(f"[{idx_dataset}/{len(all_eval_datasets)}] Evaluating Multi-View Pointcloud Reconstruction of {model_name} on dataset {dataset_name}...")
         sample_config: DictConfig = dataset_info.sampling
         logger.info(f"Sampling strategy: {sample_config.strategy}")
         with open(dataset_info.seq_id_map, "r") as f:
@@ -177,7 +177,7 @@ def main(hydra_cfg: DictConfig):
     
     del model
     torch.cuda.empty_cache()
-    logger.info(f"Finished evaluating Pi3 on all datasets.")
+    logger.info(f"Finished evaluating {model_name} on all datasets.")
 
 
 if __name__ == "__main__":
