@@ -76,7 +76,8 @@ def load_images(filelist: List[str], PIXEL_LIMIT: int = 255000, new_width: Optio
 
 
 def is_pi4(model) -> bool:
-    return type(model).__name__ == "Pi4"
+    """Pi4 or an extended version of it (pi4x): same input and output."""
+    return type(model).__name__ in ("Pi4", "Pi4BA")
 
 
 def load_and_resize14(filelist: List[str], new_width: int, device: str, verbose: bool, patch: int = 14):

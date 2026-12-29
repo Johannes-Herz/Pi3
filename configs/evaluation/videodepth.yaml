@@ -5,7 +5,7 @@ defaults:
 
 name: videodepth
 
-model: pi3  # or pi4 (override on the command line: model=pi4)
+model: pi3  # or pi4, pi4x-ba (override on the command line: model=pi4)
 
 pi4:
   pretrained_model_name_or_path: yyfz233/Pi4
